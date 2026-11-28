@@ -70,8 +70,65 @@ const SHOTS = ["1.2", "5", "12.5", "35"];
       await page.emulateMedia({ media: "screen" });
     }
   }
-  // persistence check: refresh keeps inputs
+  // ---- typed masses ----
+  const typed = {};
+  const TYPED = { "13.4": [13, 14], "2.37": [2.36, 2.38], "39": [38, 40], "5.5": [5.4, 5.6], "3.2": [3.2] };
+  for (const [m, expect] of Object.entries(TYPED)) {
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.fill("#typed", m);
+    await page.click("#usetyped");
+    await page.waitForSelector("#after-choose:not([hidden])");
+    const pre = await page.$$eval(".model", (t) => t.map((x) => x.textContent));
+    if (pre.some((t) => /\d/.test(t))) issues.push(`typed ${m}: model value visible before reveal`);
+    await page.fill("#in-L", "100"); await page.fill("#in-T", "10000"); await page.fill("#in-life", "1e8");
+    await page.click("#reveal");
+    await page.check("#showtrack");
+    await page.fill("#zoneguess", "my guess");
+    await page.click("#showstages");
+    const d = await page.evaluate(() => {
+      const lines = (id) => [...document.querySelectorAll("#" + id + " .mline")].map((l) => l.childNodes[0].textContent);
+      const tables = [...document.querySelectorAll("#stagetable table")].map((t) =>
+        [...t.querySelectorAll("tbody tr")].map((tr) => [...tr.children].map((td) => td.childNodes[0].textContent)));
+      return { note: document.getElementById("bracketnote").textContent, L: lines("m-L"), T: lines("m-T"), life: lines("m-life"),
+        tables, tracks: document.querySelectorAll("#hr1 polyline.track").length,
+        compareHidden: document.getElementById("s-compare").hidden,
+        copies: [...document.querySelectorAll("button.copy")].map((b) => b.title) };
+    });
+    d.expect = expect;
+    if (d.tracks !== expect.length || d.tables.length !== expect.length) issues.push(`typed ${m}: expected ${expect.length} tracks/tables`);
+    if (!d.note.includes(expect.map((x) => x + " M☉").join(" and "))) issues.push(`typed ${m}: note "${d.note}"`);
+    if (expect.length === 2 && !d.compareHidden) issues.push(`typed ${m}: compare should be hidden`);
+    if (d.copies.some((c) => c.includes(m + " M☉") && !expect.includes(Number(m)))) issues.push(`typed ${m}: citation names the typed mass`);
+    typed[m] = d;
+    const text = await page.evaluate(() => { const c = document.body.cloneNode(true);
+      c.querySelectorAll(".zonelabel, script").forEach((n) => n.remove()); return c.innerText; });
+    fs.writeFileSync(path.join(out, `text_typed_${m}.txt`), text);
+    if (m === "13.4") {
+      await page.screenshot({ path: path.join(out, "screen_typed_13.4_full.png"), fullPage: true });
+      await page.emulateMedia({ media: "print" });
+      await page.pdf({ path: path.join(out, "print_typed_13.4.pdf"), format: "Letter" });
+      await page.emulateMedia({ media: "screen" });
+    }
+  }
+  // listed mass typed -> selects the list entry; out of range / junk -> message, no change
+  await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.fill("#typed", "12.5"); await page.click("#usetyped");
+  if ((await page.inputValue("#mass")) !== "12.5") issues.push("typed 12.5 did not select the listed (interpolated) mass");
+  for (const bad of ["0.5", "45", "abc"]) {
+    await page.evaluate(() => localStorage.clear()); await page.reload();
+    await page.fill("#typed", bad); await page.click("#usetyped");
+    if (!(await page.isHidden("#after-choose")) || !(await page.textContent("#typedmsg")).trim()) issues.push(`typed ${bad}: not rejected`);
+  }
+  fs.writeFileSync(path.join(out, "typed.json"), JSON.stringify(typed, null, 1));
+
+  // persistence check: refresh keeps inputs (typed bracket view too)
+  await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.fill("#typed", "13.4"); await page.click("#usetyped");
+  await page.waitForSelector("#after-choose:not([hidden])");
+  await page.fill("#in-L", "100");
   await page.reload();
+  await page.waitForSelector("#after-choose:not([hidden])");
   const kept = await page.inputValue("#in-L");
   if (kept !== "100") issues.push("refresh did not keep inputs");
   fs.writeFileSync(path.join(out, "displayed.json"), JSON.stringify(result, null, 1));

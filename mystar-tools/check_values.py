@@ -29,6 +29,7 @@ fails = []
 
 def num(text):
     """Parse a displayed value, e.g. '176 million years', '14,000 K', '314 L☉' -> float."""
+    text = re.sub(r"^[\d.]+ M☉ track:\s*", "", text)  # bracket-view label
     m = re.search(r"([\d,]*\.?\d+)\s*(billion|million)?", text)
     v = float(m.group(1).replace(",", ""))
     return v * {"billion": 1e9, "million": 1e6, None: 1}[m.group(2)]
@@ -90,6 +91,67 @@ for m in MASSES:
         if not (c.startswith("Source ") and f"{key} M☉" in c and re.search(r"(years|K|L☉)$", c)):
             fails.append(f"{key}: bad citation line {c!r}")
     summary.append((key, interp, d, n))
+
+# ---- Typed masses: bracketing tracks shown, compared with the raw grid files ----
+from process_mist import read_track, fname, grid_masses  # noqa: E402
+typed = json.load(open(os.path.join(outdir, "typed.json")))
+for m, d in typed.items():
+    for j, gm in enumerate(d["expect"]):
+        t = read_track(os.path.join(track_dir, fname(gm)))
+        age, L, T = 10 ** t["log_age"], 10 ** t["log_L"], 10 ** t["log_Teff"]
+        n = len(age)
+        a1 = age[TAMS - 1]
+        mid = (age[ZAMS - 1] + a1) / 2
+        s_ = slice(ZAMS - 1, TAMS)
+        lab = f"typed {m} -> {gm:g} track"
+        check(lab + " MS luminosity", d["L"][j], 10 ** np.interp(mid, age[s_], t["log_L"][s_]))
+        check(lab + " MS temperature", d["T"][j], 10 ** np.interp(mid, age[s_], t["log_Teff"][s_]))
+        check(lab + " MS lifetime", d["life"][j], a1)
+        if len(d["expect"]) == 2 and not d["L"][j].startswith(f"{gm:g} M☉ track"):
+            fails.append(f"{lab}: line not labelled with its grid mass: {d['L'][j]!r}")
+        bounds = [b for b in [ZAMS, TAMS, RGBTIP, TACHEB] if b < n] + [n]
+        rows = d["tables"][j]
+        if len(rows) != len(bounds) - 1:
+            fails.append(f"{lab}: {len(rows)} stage rows, expected {len(bounds) - 1}")
+        for i, row in enumerate(rows):
+            s0, s1 = bounds[i] - 1, bounds[i + 1] - 1
+            check(f"{lab} stage {row[0]} start age", row[2], age[s0])
+            check(f"{lab} stage {row[0]} end age", row[3], age[s1])
+            check(f"{lab} stage {row[0]} start L", row[4], L[s0])
+            check(f"{lab} stage {row[0]} start T", row[5], T[s0])
+            check(f"{lab} stage {row[0]} end L", row[6], L[s1])
+            check(f"{lab} stage {row[0]} end T", row[7], T[s1])
+
+# Every grid.js record (all typed-mass tracks): stage boundaries and thinned points vs raw files
+grid = json.loads(open(os.path.join(here, "..", "mystar", "data", "grid.js")).read().split("= ", 1)[1].rstrip().rstrip(";"))
+if [s["mass"] for s in grid["stars"]] != grid_masses(track_dir):
+    fails.append("grid.js masses do not match the MIST grid in range")
+for g in grid["stars"]:
+    t = read_track(os.path.join(track_dir, fname(g["mass"])))
+    age, L, T = 10 ** t["log_age"], 10 ** t["log_L"], 10 ** t["log_Teff"]
+    if g["lastEEP"] != len(age):
+        fails.append(f"grid {g['mass']}: lastEEP {g['lastEEP']} vs {len(age)}")
+    if not close(g["ms"]["lifetime"], age[TAMS - 1]):
+        fails.append(f"grid {g['mass']}: lifetime")
+    for st in g["stages"]:
+        for k, e in (("start", st["startEEP"]), ("end", st["endEEP"])):
+            for q, arr in (("age", age), ("L", L), ("T", T)):
+                if not close(st[k][q], arr[e - 1]):
+                    fails.append(f"grid {g['mass']} stage {st['letter']} {k} {q}")
+    pts = np.array(g["points"])
+    # each kept point must equal some raw row whose age rounds to the same 5 figures
+    lo = np.searchsorted(age, pts[:, 0] * (1 - 6e-5))
+    hi = np.searchsorted(age, pts[:, 0] * (1 + 6e-5), side="right")
+    bad = 0
+    for k in range(len(pts)):
+        rows = slice(lo[k], max(hi[k], lo[k] + 1))
+        if not np.any((np.abs(L[rows] - pts[k, 1]) <= 6e-4 * L[rows]) & (np.abs(T[rows] - pts[k, 2]) <= 6e-4 * T[rows])):
+            bad += 1
+    if bad:
+        fails.append(f"grid {g['mass']}: {bad} of {len(pts)} track points match no MIST row")
+    if pts[0, 0] != float(f"{age[ZAMS - 1]:.5g}") or pts[-1, 0] != float(f"{age[-1]:.5g}"):
+        fails.append(f"grid {g['mass']}: track does not run ZAMS to end of model")
+print(f"Checked {len(typed)} typed masses and {len(grid['stars'])} grid tracks.")
 
 # Wording scan (zone labels on the H-R diagram were removed before saving the text)
 BANNED = [r"giant", r"supergiant", r"white dwarf", r"neutron star", r"black hole", r"supernova",

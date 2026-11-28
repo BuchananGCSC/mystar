@@ -46,6 +46,12 @@ th { font-size: 13px; color: var(--muted); font-weight: 600; }
 #toast.on { opacity: 1; }
 .legend { font-size: 13px; }
 h3 { font-size: 15px; margin: 6px 0; }
+.stack2 > div + div { margin-top: 14px; }
+.or { margin: 0 8px; color: var(--muted); }
+input.typed { width: 90px; margin: 0 6px; }
+.mline { margin-bottom: 4px; }
+.mline + .mline { border-top: 1px dashed var(--line); padding-top: 4px; }
+@media print { .or, #typed, label[for=typed], #typedmsg { display: none !important; } #bracketnote:not([hidden]) { display: block !important; } }
 
 @media print {
   @page { size: letter portrait; margin: 0.5in; }

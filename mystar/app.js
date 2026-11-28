@@ -1,4 +1,6 @@
-/* My Star. Static, no network requests. Data: data/tracks.js (window.MYSTAR_DATA). */
+/* My Star. Static, no network requests.
+   Data: data/tracks.js (window.MYSTAR_DATA, the 19 listed masses) and, loaded only when a
+   student types a mass, data/grid.js (window.MYSTAR_GRID, every MIST grid track 0.8-40 Msun). */
 (function () {
   "use strict";
 
@@ -6,11 +8,13 @@
   var SOURCE_LETTER = "G";          // packet letter; confirm with the teacher before release
   var DIFFER_FACTOR = 1.5;          // values "differ" when outside this factor of each other
   var SIG = 3;                      // significant figures shown
+  var TYPED_MIN = 0.8, TYPED_MAX = 40; // typed-mass range (matches GRID_MIN/GRID_MAX in process_mist.py)
   var UNIVERSE_NOTE_MASS = 0.8;     // teacher-approved plain note, this mass only
   var UNIVERSE_NOTE = "Model age is longer than the age of the universe (13.8 billion years).";
   var DIFFER_MSG = "Your value and the model's are different. In your phase table, write which one you will use and why.";
   var FULL_REF = "MIST v1.2 stellar evolution tracks ([Fe/H] = 0, rotating v/v_crit = 0.4), " +
     "Choi et al. 2016, ApJ 823, 102; Dotter 2016, ApJS 222, 8; computed with MESA (Paxton et al. 2011 and later).";
+  var DIFFER_MSG_TWO = "Your value is different from both models' values. In your phase table, write which value you will use and why.";
   var STORE_KEY = "mystar.v1";
 
   var DATA = window.MYSTAR_DATA;
@@ -18,6 +22,34 @@
   DATA.stars.forEach(function (s) { byMass[String(s.mass)] = s; });
 
   var $ = function (id) { return document.getElementById(id); };
+
+  // ---- Typed masses: nearest MIST grid tracks (bracketing), never interpolated ----
+  var GRID = window.MYSTAR_GRID || null;
+  var gridWaiting = [];
+  function loadGrid(cb) {
+    if (GRID) { cb(); return; }
+    gridWaiting.push(cb);
+    if (gridWaiting.length > 1) return;
+    var sc = document.createElement("script");
+    sc.src = "data/grid.js";
+    sc.onload = function () { GRID = window.MYSTAR_GRID; var w = gridWaiting; gridWaiting = []; w.forEach(function (f) { f(); }); };
+    sc.onerror = function () { gridWaiting = []; $("typedmsg").textContent = "The typed-mass data could not be loaded. Refresh the page and try again."; };
+    document.head.appendChild(sc);
+  }
+  function resolveTyped(m) {
+    var g = GRID.stars;
+    for (var i = 0; i < g.length; i++) if (Math.abs(g[i].mass - m) < 1e-9) return { stars: [g[i]], typed: m };
+    var lo = null, hi = null;
+    g.forEach(function (s) { if (s.mass < m) lo = s; if (s.mass > m && !hi) hi = s; });
+    return { stars: [lo, hi], typed: m };
+  }
+  // The current selection: one star (list or exact grid mass) or two bracketing grid stars.
+  function view() {
+    var k = store.mass;
+    if (byMass[k]) return { stars: [byMass[k]], typed: null };
+    if (k && k.indexOf("t:") === 0 && GRID) return resolveTyped(Number(k.slice(2)));
+    return null;
+  }
 
   // ---- Storage (optional; app works without it) ----
   var store = { mass: "", mass2: "", per: {} };
@@ -188,7 +220,12 @@
         "stroke-width": 2, "stroke-dasharray": tr.dash || "none", "stroke-linejoin": "round" }));
     });
     // points
-    if (opts.model) plot.appendChild(sv("circle", { class: "pt-model", cx: hx(opts.model.T), cy: hy(opts.model.L), r: 5.5, fill: "#1f4e8c" }));
+    (opts.models || []).forEach(function (m, i) {
+      var cx = hx(m.T), cy = hy(m.L);
+      if (i === 0) plot.appendChild(sv("circle", { class: "pt-model", cx: cx, cy: cy, r: 5.5, fill: "#1f4e8c" }));
+      else plot.appendChild(sv("polygon", { class: "pt-model", fill: "#1f4e8c",
+        points: [cx, cy - 7, cx - 6.5, cy + 5, cx + 6.5, cy + 5].join(" ") }));
+    });
     if (opts.you && opts.you.T > 0 && opts.you.L > 0)
       plot.appendChild(sv("circle", { class: "pt-you", cx: hx(opts.you.T), cy: hy(opts.you.L), r: 6.5, fill: "none", stroke: "#e67e22", "stroke-width": 2.5 }));
     svg.appendChild(plot);
@@ -203,7 +240,7 @@
     // legend (HTML, below)
     var items = [];
     if (opts.you) items.push("◯ your main-sequence values");
-    if (opts.model) items.push("● model main-sequence values");
+    (opts.models || []).forEach(function (m, i) { items.push((i === 0 ? "● " : "▲ ") + m.legend); });
     (opts.tracks || []).forEach(function (tr) { if (tr.legend) items.push(tr.legend); });
     if (items.length) container.appendChild(el("p", { class: "legend", text: items.join("     ") }));
   }
@@ -242,51 +279,68 @@
   }
 
   // ---- Render ----
-  function current() { return byMass[store.mass]; }
-
   function render() {
-    var s = current();
-    $("after-choose").hidden = !s;
-    if (!s) return;
+    var v = view();
+    $("after-choose").hidden = !v;
+    if (!v) return;
+    var stars = v.stars, two = stars.length === 2, s0 = stars[0];
     var x = st();
-    $("printmass").textContent = "Starting mass: " + massText(s);
+    var shownTxt = stars.map(function (s) { return s.mass + " M☉"; }).join(" and ");
+    $("printmass").textContent = v.typed == null ? "Starting mass: " + massText(s0)
+      : "Starting mass: " + v.typed + " M☉ (typed). MIST " + (two ? "tracks" : "track") + " shown: " + shownTxt + ".";
+    var bn = $("bracketnote");
+    bn.hidden = v.typed == null;
+    bn.textContent = v.typed == null ? "" : two
+      ? "You typed " + v.typed + " M☉. MIST has tracks for " + shownTxt + ". Both are shown."
+      : "You typed " + v.typed + " M☉. MIST has a track for this mass, so it is shown.";
     // inputs
     [["L", "in-L"], ["T", "in-T"], ["life", "in-life"]].forEach(function (p) {
       var inp = $(p[1]); if (inp.value !== x[p[0]]) inp.value = x[p[0]];
       inp.readOnly = x.revealed;
     });
-    var filled = [x.L, x.T, x.life].every(function (v) { return parseNum(v) > 0; });
+    var filled = [x.L, x.T, x.life].every(function (q) { return parseNum(q) > 0; });
     $("reveal").disabled = !filled || x.revealed;
     $("reveal").textContent = x.revealed ? "Model values revealed" : "Reveal model values";
-    // interpolation note
+    // interpolation note (listed masses 12.5 and 35 only)
     var msgs = $("ms-msgs"); msgs.innerHTML = "";
-    if (s.interpolated) msgs.appendChild(el("p", { class: "note small",
-      text: "This mass is between two masses in the MIST grid (" + s.interpolated.between.join(" and ") +
+    if (s0.interpolated) msgs.appendChild(el("p", { class: "note small",
+      text: "This mass is between two masses in the MIST grid (" + s0.interpolated.between.join(" and ") +
         " M☉). Its track was interpolated from those two tracks." }));
     // model values
-    var rows = [
-      ["L", "m-L", s.ms.L, fmtL(s.ms.L), "main-sequence luminosity"],
-      ["T", "m-T", s.ms.T, fmtT(s.ms.T), "main-sequence surface temperature"],
-      ["life", "m-life", s.ms.lifetime, fmtAge(s.ms.lifetime, agePrecision(s)), "main-sequence lifetime"],
+    var defs = [
+      ["L", "m-L", "main-sequence luminosity", function (s) { return s.ms.L; }, function (s) { return fmtL(s.ms.L); }],
+      ["T", "m-T", "main-sequence surface temperature", function (s) { return s.ms.T; }, function (s) { return fmtT(s.ms.T); }],
+      ["life", "m-life", "main-sequence lifetime", function (s) { return s.ms.lifetime; }, function (s) { return fmtAge(s.ms.lifetime, agePrecision(s)); }],
     ];
-    rows.forEach(function (r) {
+    defs.forEach(function (r) {
       var td = $(r[1]); td.innerHTML = "";
       if (!x.revealed) { td.textContent = "—"; return; }
-      var label = r[4].replace("main-sequence ", "Main-sequence ");
-      td.appendChild(document.createTextNode(label.charAt(0).toUpperCase() + label.slice(1) + " " + r[3]));
-      td.appendChild(copyBtn(citeLine(s, r[4] + " " + r[3])));
-      if (differ(parseNum(x[r[0]]), r[2])) td.appendChild(el("div", { class: "msg", text: DIFFER_MSG }));
-      if (r[0] === "life" && s.mass === UNIVERSE_NOTE_MASS) td.appendChild(el("div", { class: "note", text: UNIVERSE_NOTE }));
+      var label = r[2].charAt(0).toUpperCase() + r[2].slice(1);
+      var mine = parseNum(x[r[0]]);
+      var allDiffer = true;
+      stars.forEach(function (s) {
+        var line = el("div", { class: "mline" });
+        line.appendChild(document.createTextNode((two ? s.mass + " M☉ track: " : "") + label + " " + r[4](s)));
+        line.appendChild(copyBtn(citeLine(s, r[2] + " " + r[4](s))));
+        td.appendChild(line);
+        if (!differ(mine, r[3](s))) allDiffer = false;
+        if (r[0] === "life" && s.mass === UNIVERSE_NOTE_MASS) td.appendChild(el("div", { class: "note", text: UNIVERSE_NOTE }));
+      });
+      if (allDiffer) td.appendChild(el("div", { class: "msg", text: two ? DIFFER_MSG_TWO : DIFFER_MSG }));
     });
     if (x.revealed) msgs.appendChild(el("p", { class: "cite", text: "Source " + SOURCE_LETTER + ": " + FULL_REF }));
     // H-R
     $("showtrack").disabled = !x.revealed;
     $("showtrack").checked = x.revealed && x.track;
     $("trackhint").hidden = x.revealed;
+    var STY = [{ color: "#c0392b", dash: "none", glyph: "——" }, { color: "#1f4e8c", dash: "7 5", glyph: "- - -" }];
     drawHR($("hr1"), {
-      model: x.revealed ? { L: s.ms.L, T: s.ms.T } : null,
+      models: x.revealed ? stars.map(function (s) {
+        return { L: s.ms.L, T: s.ms.T, legend: (two ? s.mass + " M☉ " : "") + "model main-sequence values" }; }) : [],
       you: x.revealed ? { L: parseNum(x.L), T: parseNum(x.T) } : null,
-      tracks: x.revealed && x.track ? [{ star: s, legend: "— model track, " + massText(s) }] : [],
+      tracks: x.revealed && x.track ? stars.map(function (s, i) {
+        return { star: s, color: STY[i].color, dash: STY[i].dash,
+          legend: two ? STY[i].glyph + " " + s.mass + " M☉ track" : "— model track, " + massText(s) }; }) : [],
     });
     // stages
     $("zoneguess").disabled = !x.revealed || x.stages;
@@ -296,15 +350,22 @@
     $("zone-step").hidden = x.stages;
     $("yourzone").hidden = !x.stages;
     $("yourzone").textContent = "Your prediction for the zone after the main sequence: " + x.zone;
-    $("stagetable").innerHTML = "";
-    if (x.stages) $("stagetable").appendChild(stageTable(s));
-    // compare
-    $("s-compare").hidden = !x.stages;
+    var box = $("stagetable"); box.innerHTML = "";
+    if (x.stages) {
+      if (two) {
+        var g2 = el("div", { class: "stack2" });
+        stars.forEach(function (s) { g2.appendChild(el("div", null, [el("h3", { text: s.mass + " M☉ track" }), stageTable(s)])); });
+        box.appendChild(g2);
+      } else box.appendChild(stageTable(s0));
+    }
+    // compare (single-star view only)
+    $("s-compare").hidden = !x.stages || two;
     renderCompare();
   }
 
   function renderCompare() {
-    var a = current(), b = byMass[store.mass2];
+    var v = view();
+    var a = v && v.stars.length === 1 ? v.stars[0] : null, b = byMass[store.mass2];
     var show = !!(a && b && st().stages);
     $("compare-body").hidden = !show;
     if ($("mass2").value !== store.mass2) $("mass2").value = store.mass2;
@@ -313,9 +374,27 @@
       { star: a, color: "#c0392b", legend: "—— " + a.mass + " M☉" },
       { star: b, color: "#1f4e8c", dash: "7 5", legend: "- - - " + b.mass + " M☉" },
     ] });
-    var box = $("compare-tables"); box.innerHTML = "";
+    var cbox = $("compare-tables"); cbox.innerHTML = "";
     [a, b].forEach(function (s) {
-      box.appendChild(el("div", null, [el("h3", { text: massText(s) }), stageTable(s)]));
+      cbox.appendChild(el("div", null, [el("h3", { text: massText(s) }), stageTable(s)]));
+    });
+  }
+
+  function useTyped() {
+    var raw = $("typed").value, m = parseNum(raw), msg = $("typedmsg");
+    if (!(m > 0)) { msg.textContent = "Type a mass as a number, for example 9.5."; return; }
+    if (m < TYPED_MIN || m > TYPED_MAX) { msg.textContent = "Type a mass from " + TYPED_MIN + " to " + TYPED_MAX + " M☉."; return; }
+    m = Number(m.toPrecision(6));
+    if (byMass[String(m)]) {
+      store.mass = String(m); $("mass").value = store.mass;
+      msg.textContent = "That mass is in the list, so it is selected above.";
+      save(); render(); return;
+    }
+    msg.textContent = "Loading tracks…";
+    loadGrid(function () {
+      msg.textContent = "";
+      store.mass = "t:" + m; $("mass").value = "";
+      save(); render();
     });
   }
 
@@ -323,10 +402,13 @@
   [$("mass"), $("mass2")].forEach(function (sel) {
     DATA.stars.forEach(function (s) { sel.appendChild(el("option", { value: String(s.mass), text: s.label })); });
   });
-  if (!byMass[store.mass]) store.mass = "";
+  if (!byMass[store.mass] && String(store.mass).indexOf("t:") !== 0) store.mass = "";
   if (!byMass[store.mass2]) store.mass2 = "";
   $("mass").value = store.mass;
-  $("mass").addEventListener("change", function () { store.mass = this.value; save(); render(); });
+  $("mass").addEventListener("change", function () {
+    store.mass = this.value; $("typed").value = ""; $("typedmsg").textContent = ""; save(); render(); });
+  $("usetyped").addEventListener("click", useTyped);
+  $("typed").addEventListener("keydown", function (e) { if (e.key === "Enter") useTyped(); });
   $("mass2").addEventListener("change", function () { store.mass2 = this.value; save(); renderCompare(); });
   [["L", "in-L"], ["T", "in-T"], ["life", "in-life"]].forEach(function (p) {
     $(p[1]).addEventListener("input", function () {
@@ -346,7 +428,10 @@
   $("printbtn").addEventListener("click", function () { window.print(); });
   $("fullref").textContent = "Source " + SOURCE_LETTER + ": " + FULL_REF;
   document.querySelector(".srcname").textContent = "Source " + SOURCE_LETTER + " in your source packet.";
-  render();
+  if (String(store.mass).indexOf("t:") === 0) {
+    $("typed").value = store.mass.slice(2);
+    loadGrid(render);
+  } else render();
 
   // exposed for the test scripts only
   window.MYSTAR_TEST = { fmtAge: fmtAge, fmtL: fmtL, fmtT: fmtT, parseNum: parseNum, differ: differ };

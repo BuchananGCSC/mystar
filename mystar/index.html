@@ -18,7 +18,13 @@
   <h2>1. Choose your star</h2>
   <label for="mass">Starting mass (M☉)</label>
   <select id="mass"><option value="">Choose a mass…</option></select>
+  <span class="or">or</span>
+  <label for="typed">type a mass</label>
+  <input id="typed" class="typed" inputmode="decimal" autocomplete="off" placeholder="e.g. 9.5">
+  <button id="usetyped" type="button">Use this mass</button>
+  <p class="howto small" id="typedmsg"></p>
   <p class="printmass" id="printmass"></p>
+  <p class="note small" id="bracketnote" hidden></p>
   <p class="howto">Choose the mass you were given. Your typed values stay on this computer only.</p>
 </section>
 

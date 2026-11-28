@@ -13,6 +13,20 @@ Served at https://buchanangcsc.github.io/mystar/ by GitHub Pages. The workflow (
 - **Grid:** 17 of the 19 masses are MIST grid tracks. **12.5 M☉** (from 12 and 13) and **35 M☉** (from 34 and 36) are interpolated EEP by EEP, linear in log mass, applied to log age, log L, log Teff, log R and mass. The teacher approved this on 2026-11-28. The app labels both masses "interpolated", including in copied citation lines.
 - The files also include `mass_conv_core` (convective core mass). It is not used, and it is out of scope unless the teacher asks.
 
+## Typed masses (bracketing)
+
+Students can choose from the list of 19 masses, or type any mass from 0.8 to 40 M☉.
+
+- **Typed mass in the list** (including 12.5 and 35): the list entry is selected. Those students get the same numbers as everyone else with that mass.
+- **Typed mass on the MIST grid:** that grid track is shown on its own.
+- **Any other mass:** the two neighbouring grid tracks are shown side by side. The page says "You typed 13.4 M☉. MIST has tracks for 13 M☉ and 14 M☉. Both are shown." Typed masses are never interpolated, and no summary of how the typed mass would differ is shown. Students reason between the two tracks themselves.
+- Each model value line is labelled with its grid mass, and every copied citation line names the grid track's mass, never the typed mass.
+- The "differ" message appears only when the student's value is outside a factor of 1.5 of both models. Its wording is: "Your value is different from both models' values. In your phase table, write which value you will use and why."
+- The H-R diagram shows both main-sequence points (● lower mass, ▲ higher mass) and, with Show full track, both tracks (solid and dashed). The two stage tables appear one above the other.
+- Compare two stars is hidden in the bracket view. It applies to single-star views.
+- The typed-mass data (`data/grid.js`, every MIST grid track from 0.8 to 40 M☉, 146 tracks) loads only when a mass is typed. It is about 2.9 MB, or about 0.7 MB compressed. Track points are thinned to steps of 0.02 dex in log L or log Teff. The primary EEP points are always kept, and stage boundaries and main-sequence values come from the full-resolution files.
+- The grid spacing near the class masses is 0.02 M☉ from 0.9 to 2.8, 0.2 from 2.8 to 8, 1 from 8 to 20, and 2 from 20 to 40.
+
 ## Stage mapping (MIST primary EEPs, Dotter 2016)
 
 | Stage | Name shown | Starts at | Ends at |
@@ -57,4 +71,6 @@ python3 mystar-tools/report_table.py > mystar-tools/key_table.md
 
 It also saves the displayed values, the page text, screenshots and a print PDF.
 
-`check_values.py` re-reads the MIST files and compares every displayed number (main-sequence values, all stage boundaries, all track points) against them. It also scans the page text for banned words (giant, supergiant, white dwarf, neutron star, black hole, supernova, planetary nebula, remnant, spectral types). The H-R zone labels are excluded from that scan.
+The UI test also exercises typed masses: 13.4, 2.37, 39 (between tracks that end at different stages), 5.5, an exact grid mass (3.2), a listed mass (12.5), and rejected inputs (0.5, 45, abc). It also produces a print PDF of the 13.4 bracket view.
+
+`check_values.py` also checks each typed-mass bracket against the raw files, and checks all 146 grid tracks: stage boundaries, and that every thinned point matches a MIST row. It also re-reads the MIST files and compares every displayed number (main-sequence values, all stage boundaries, all track points) against them. It also scans the page text for banned words (giant, supergiant, white dwarf, neutron star, black hole, supernova, planetary nebula, remnant, spectral types). The H-R zone labels are excluded from that scan.
