@@ -17,5 +17,5 @@
 | 18 | 43,500 | 31,400 | 10.14 million | 52,600 → 10.14 million | 10.14 million → 10.17 million | 10.17 million → 11.20 million | 11.20 million → 11.22 million (end of model) | D / EEP 808 |
 | 26 | 112,000 | 36,000 | 6.93 million | 31,000 → 6.93 million | 6.93 million → 6.95 million | 6.95 million → 7.63 million | 7.63 million → 7.64 million (end of model) | D / EEP 808 |
 | 30 | 156,000 | 37,800 | 6.136 million | 32,630 → 6.136 million | 6.136 million → 6.147 million | 6.147 million → 6.746 million | 6.746 million → 6.754 million (end of model) | D / EEP 808 |
-| 35 (interpolated) | 218,000 | 39,400 | 5.455 million | 27,580 → 5.455 million | 5.455 million → 5.465 million | 5.465 million → 5.992 million | 5.992 million → 5.999 million (end of model) | D / EEP 808 |
-| 40 | 287,000 | 40,900 | 4.97 million | 19,400 → 4.97 million | 4.97 million → 4.98 million | 4.98 million → 4.99 million (end of model) | not reached | C / EEP 631 |
+| 50 | 439,000 | 42,900 | 4.29 million | 16,400 → 4.29 million | 4.29 million → 4.30 million | 4.30 million → 4.31 million (end of model) | not reached | C / EEP 631 |
+| 60 | 618,000 | 44,900 | 3.961 million | 14,220 → 3.961 million | 3.961 million → 3.964 million | 3.964 million → 4.327 million | 4.327 million → 4.331 million (end of model) | D / EEP 808 |

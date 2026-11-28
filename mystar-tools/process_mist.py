@@ -15,7 +15,7 @@ import sys
 
 import numpy as np
 
-CLASS_MASSES = [0.8, 1.2, 1.4, 1.7, 2, 3, 4, 5, 6, 7, 11, 12.5, 17, 18, 26, 30, 35, 40]
+CLASS_MASSES = [0.8, 1.2, 1.4, 1.7, 2, 3, 4, 5, 6, 7, 11, 12.5, 17, 18, 26, 30, 50, 60]
 EXAMPLE_MASS = 15
 MASSES = sorted(CLASS_MASSES + [EXAMPLE_MASS])
 
@@ -31,7 +31,7 @@ STAGES = [
 ]
 
 # Typed-mass grid: every MIST grid track in this range (M_sun), thinned for size.
-GRID_MIN, GRID_MAX = 0.8, 40
+GRID_MIN, GRID_MAX = 0.8, 300
 THIN_DEX = 0.02  # (about 5%) drop track points that move less than this in both log L and log Teff
 
 COLS = ["star_age", "log_L", "log_Teff", "log_R", "star_mass"]

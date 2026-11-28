@@ -1,6 +1,6 @@
 // Drives the app in Chromium at 1366x768 for all 19 masses.
 // Writes: out/displayed.json (every number shown), out/text_<mass>.txt (all visible text),
-//         screenshots for 1.2, 5, 12.5, 35, and out/print_4.pdf.
+//         screenshots for 1.2, 5, 12.5, 50, 60, and out/print_4.pdf.
 // Usage: NODE_PATH=<dir with playwright> node mystar-tools/ui_test.cjs http://localhost:8765/ <outdir>
 const { chromium } = require("playwright");
 const fs = require("fs");
@@ -9,7 +9,7 @@ const path = require("path");
 const url = process.argv[2] || "http://localhost:8765/";
 const out = process.argv[3] || "out";
 fs.mkdirSync(out, { recursive: true });
-const SHOTS = ["1.2", "5", "12.5", "35"];
+const SHOTS = ["1.2", "5", "12.5", "50", "60"];
 
 (async () => {
   const browser = await chromium.launch();
@@ -58,7 +58,7 @@ const SHOTS = ["1.2", "5", "12.5", "35"];
     fs.writeFileSync(path.join(out, `text_${m}.txt`), text);
     result[m] = shown;
     if (SHOTS.includes(m)) {
-      await page.selectOption("#mass2", m === "35" ? "1.2" : "35");
+      await page.selectOption("#mass2", m === "60" ? "50" : "60");
       await page.screenshot({ path: path.join(out, `screen_${m}_top.png`) });
       await page.screenshot({ path: path.join(out, `screen_${m}_full.png`), fullPage: true });
       const sw = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -72,7 +72,7 @@ const SHOTS = ["1.2", "5", "12.5", "35"];
   }
   // ---- typed masses ----
   const typed = {};
-  const TYPED = { "13.4": [13, 14], "2.37": [2.36, 2.38], "39": [38, 40], "5.5": [5.4, 5.6], "3.2": [3.2] };
+  const TYPED = { "13.4": [13, 14], "2.37": [2.36, 2.38], "39": [38, 40], "5.5": [5.4, 5.6], "3.2": [3.2], "35": [34, 36], "40": [40], "52": [50, 55], "250": [250] };
   for (const [m, expect] of Object.entries(TYPED)) {
     await page.evaluate(() => localStorage.clear());
     await page.reload();
@@ -115,7 +115,7 @@ const SHOTS = ["1.2", "5", "12.5", "35"];
   await page.evaluate(() => localStorage.clear()); await page.reload();
   await page.fill("#typed", "12.5"); await page.click("#usetyped");
   if ((await page.inputValue("#mass")) !== "12.5") issues.push("typed 12.5 did not select the listed (interpolated) mass");
-  for (const bad of ["0.5", "45", "abc"]) {
+  for (const bad of ["0.5", "305", "abc"]) {
     await page.evaluate(() => localStorage.clear()); await page.reload();
     await page.fill("#typed", bad); await page.click("#usetyped");
     if (!(await page.isHidden("#after-choose")) || !(await page.textContent("#typedmsg")).trim()) issues.push(`typed ${bad}: not rejected`);

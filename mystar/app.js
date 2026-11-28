@@ -1,6 +1,6 @@
 /* My Star. Static, no network requests.
    Data: data/tracks.js (window.MYSTAR_DATA, the 19 listed masses) and, loaded only when a
-   student types a mass, data/grid.js (window.MYSTAR_GRID, every MIST grid track 0.8-40 Msun). */
+   student types a mass, data/grid.js (window.MYSTAR_GRID, every MIST grid track 0.8-300 Msun). */
 (function () {
   "use strict";
 
@@ -8,7 +8,7 @@
   var SOURCE_LETTER = "G";          // packet letter; confirm with the teacher before release
   var DIFFER_FACTOR = 1.5;          // values "differ" when outside this factor of each other
   var SIG = 3;                      // significant figures shown
-  var TYPED_MIN = 0.8, TYPED_MAX = 40; // typed-mass range (matches GRID_MIN/GRID_MAX in process_mist.py)
+  var TYPED_MIN = 0.8, TYPED_MAX = 300; // typed-mass range (matches GRID_MIN/GRID_MAX in process_mist.py)
   var UNIVERSE_NOTE_MASS = 0.8;     // teacher-approved plain note, this mass only
   var UNIVERSE_NOTE = "Model age is longer than the age of the universe (13.8 billion years).";
   var DIFFER_MSG = "Your value and the model's are different. In your phase table, write which one you will use and why.";
@@ -301,7 +301,7 @@
     var filled = [x.L, x.T, x.life].every(function (q) { return parseNum(q) > 0; });
     $("reveal").disabled = !filled || x.revealed;
     $("reveal").textContent = x.revealed ? "Model values revealed" : "Reveal model values";
-    // interpolation note (listed masses 12.5 and 35 only)
+    // interpolation note (listed mass 12.5 only)
     var msgs = $("ms-msgs"); msgs.innerHTML = "";
     if (s0.interpolated) msgs.appendChild(el("p", { class: "note small",
       text: "This mass is between two masses in the MIST grid (" + s0.interpolated.between.join(" and ") +
