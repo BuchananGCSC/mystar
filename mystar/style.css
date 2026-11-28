@@ -15,6 +15,9 @@ h2 { margin: 0 0 8px; font-size: 17px; }
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .grid2 > .card { margin-bottom: 12px; }
 @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+/* Compare two stars: stage tables stacked (8 columns don't fit at half width); each scrolls sideways if still too wide */
+#compare-tables { grid-template-columns: minmax(0, 1fr); }
+#compare-tables > div { overflow-x: auto; min-width: 0; }
 label { font-weight: 600; }
 select, input[type=text], input:not([type]) { font: inherit; padding: 5px 7px; border: 1px solid #aab4c0; border-radius: 5px; max-width: 100%; }
 select { min-width: 220px; margin-left: 6px; }

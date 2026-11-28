@@ -70,6 +70,37 @@ const SHOTS = ["1.2", "5", "12.5", "50", "60"];
       await page.emulateMedia({ media: "screen" });
     }
   }
+  // ---- Compare two stars: every stage table must fit inside its container (no clipping, no inner scroll) ----
+  const PAIRS = [["60", "50"], ["50", "60"], ["0.8", "60"], ["12.5", "1.2"], ["15", "30"]];
+  const fit = {};
+  for (const [a, b] of PAIRS) {
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.selectOption("#mass", a);
+    await page.fill("#in-L", "100"); await page.fill("#in-T", "10000"); await page.fill("#in-life", "1e8");
+    await page.click("#reveal");
+    await page.fill("#zoneguess", "my guess");
+    await page.click("#showstages");
+    await page.selectOption("#mass2", b);
+    const r = await page.evaluate(() => {
+      const card = document.getElementById("s-compare").getBoundingClientRect();
+      return [...document.querySelectorAll("#stagetable table, #compare-tables table")].map((t) => {
+        const box = t.parentElement, tr = t.getBoundingClientRect();
+        return { where: box.closest("#compare-tables") ? "compare" : "main", table: Math.ceil(t.scrollWidth),
+          container: box.clientWidth, right: Math.ceil(tr.right), cardRight: Math.floor(card.right) };
+      });
+    });
+    fit[`${a} vs ${b}`] = r;
+    const cmp = r.filter((x) => x.where === "compare");
+    if (cmp.length !== 2) issues.push(`compare ${a} vs ${b}: expected 2 tables, found ${cmp.length}`);
+    r.forEach((x, i) => {
+      if (x.table > x.container + 1) issues.push(`compare ${a} vs ${b}: ${x.where} table ${i} is ${x.table}px wide in a ${x.container}px container`);
+      if (x.where === "compare" && x.right > x.cardRight) issues.push(`compare ${a} vs ${b}: table ${i} extends past the card edge`);
+    });
+    if (a === "60") await page.screenshot({ path: path.join(out, "screen_compare_60_50_full.png"), fullPage: true });
+  }
+  fs.writeFileSync(path.join(out, "compare_fit.json"), JSON.stringify(fit, null, 1));
+  console.log(PAIRS.length, "compare pairs checked for table fit");
   // ---- typed masses ----
   const typed = {};
   const TYPED = { "13.4": [13, 14], "2.37": [2.36, 2.38], "39": [38, 40], "5.5": [5.4, 5.6], "3.2": [3.2], "35": [34, 36], "40": [40], "52": [50, 55], "250": [250] };

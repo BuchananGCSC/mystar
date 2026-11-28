@@ -69,7 +69,7 @@ python3 mystar-tools/report_table.py > mystar-tools/key_table.md
 - that the page makes no external requests
 - that inputs persist after a refresh
 
-It also saves the displayed values, the page text, screenshots and a print PDF.
+It also opens Compare two stars for five pairs (60 vs 50, 50 vs 60, 0.8 vs 60, 12.5 vs 1.2, 15 vs 30) and fails if any stage table is wider than its container or runs past the card edge. It also saves the displayed values, the page text, screenshots and a print PDF.
 
 The UI test also exercises typed masses: 13.4, 2.37, 39 (between tracks that end at different stages), 5.5, an exact grid mass (3.2), a listed mass (12.5), and 35 (now bracketed by 34 and 36), 40, 52, 250, and rejected inputs (0.5, 305, abc). It also produces a print PDF of the 13.4 bracket view.
 
