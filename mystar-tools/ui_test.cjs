@@ -37,7 +37,7 @@ const SHOTS = ["1.2", "5", "12.5", "50", "60"];
     await page.click("#reveal");
     await page.check("#showtrack");
     if (!(await page.isDisabled("#showstages"))) issues.push(`${m}: stage table button enabled before zone guess`);
-    await page.fill("#zoneguess", "my guess");
+    await page.selectOption("#zoneguess", "Giants");
     await page.click("#showstages");
     const shown = await page.evaluate(() => {
       const cells = (id) => document.getElementById(id).childNodes[0].textContent;
@@ -79,7 +79,7 @@ const SHOTS = ["1.2", "5", "12.5", "50", "60"];
     await page.selectOption("#mass", a);
     await page.fill("#in-L", "100"); await page.fill("#in-T", "10000"); await page.fill("#in-life", "1e8");
     await page.click("#reveal");
-    await page.fill("#zoneguess", "my guess");
+    await page.selectOption("#zoneguess", "Giants");
     await page.click("#showstages");
     await page.selectOption("#mass2", b);
     const r = await page.evaluate(() => {
@@ -115,7 +115,7 @@ const SHOTS = ["1.2", "5", "12.5", "50", "60"];
     await page.fill("#in-L", "100"); await page.fill("#in-T", "10000"); await page.fill("#in-life", "1e8");
     await page.click("#reveal");
     await page.check("#showtrack");
-    await page.fill("#zoneguess", "my guess");
+    await page.selectOption("#zoneguess", "Giants");
     await page.click("#showstages");
     const d = await page.evaluate(() => {
       const lines = (id) => [...document.querySelectorAll("#" + id + " .mline")].map((l) => l.childNodes[0].textContent);

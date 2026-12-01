@@ -63,7 +63,13 @@
   <h2>4. Stage table (Phase 3)</h2>
   <div id="zone-step">
     <label for="zoneguess">After the main sequence, which zone of the H-R diagram do you think your star passes through?</label>
-    <input id="zoneguess" type="text" autocomplete="off" disabled>
+    <select id="zoneguess" disabled>
+      <option value="">Choose a zone…</option>
+      <option class="zonelabel" value="Main sequence">Main sequence</option>
+      <option class="zonelabel" value="Giants">Giants</option>
+      <option class="zonelabel" value="Supergiants">Supergiants</option>
+      <option class="zonelabel" value="White dwarfs">White dwarfs</option>
+    </select>
     <button id="showstages" disabled>Show stage table</button>
     <p class="howto small" id="zonehint">Available after you reveal the main-sequence values.</p>
   </div>
@@ -82,7 +88,7 @@
 </section>
 
 <section id="s-cite" class="card">
-  <h2>6. Citing this source</h2>
+  <h2><span class="num-screen">6</span><span class="num-print">5</span>. Citing this source</h2>
   <p class="howto">Each copy button copies one line for your phase table: the mass, the quantity or stage, and the value with units.</p>
   <p class="ref" id="fullref"></p>
   <button id="printbtn">Print view</button>

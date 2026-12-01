@@ -174,10 +174,10 @@
   }
   function rect(T1, T2, L1, L2) { return [[T1, L1], [T2, L1], [T2, L2], [T1, L2]]; }
   var ZONES = [
-    { name: "Supergiants", poly: rect(25000, 2600, 2e4, 2e6), lab: [6000, 6e5] },
-    { name: "Giants", poly: rect(6500, 2800, 8, 2000), lab: [4300, 120] },
-    { name: "Main sequence", poly: band(MS_LINE, 0.55), lab: [11000, 1.5], rot: true },
-    { name: "White dwarfs", poly: rect(50000, 5000, 1e-4, 1e-2), lab: [16000, 1.1e-3] },
+    { name: "Supergiants", poly: rect(25000, 2600, 2e4, 2e6), lab: [6000, 6e5], note: [6000, 2.4e5] },
+    { name: "Giants", poly: rect(6500, 2800, 8, 2000), lab: [4300, 120], note: [4300, 40] },
+    { name: "Main sequence", poly: band(MS_LINE, 0.55), lab: [11000, 1.5], note: [24000, 4e3], rot: true },
+    { name: "White dwarfs", poly: rect(50000, 5000, 1e-4, 1e-2), lab: [16000, 1.1e-3], note: [16000, 3.5e-4] },
   ];
   function polyPts(pts) { return pts.map(function (p) { return hx(p[0]).toFixed(1) + "," + hy(p[1]).toFixed(1); }).join(" "); }
 
@@ -213,6 +213,17 @@
       if (z.rot) t.setAttribute("transform", "rotate(29 " + x + " " + y + ")");
       plot.appendChild(t);
     });
+    // the student's predicted zone (their own input, not a model value): heavier dashed outline + note
+    ZONES.forEach(function (z) {
+      if (z.name !== opts.predict) return;
+      plot.appendChild(sv("polygon", { class: "predzone", points: polyPts(z.poly), fill: "none", stroke: "#000",
+        "stroke-width": 3, "stroke-dasharray": "9 5", "stroke-linejoin": "round" }));
+      var nx = hx(z.note[0]), ny = hy(z.note[1]);
+      var n = sv("text", { class: "prednote", x: nx, y: ny, "text-anchor": "middle", "font-size": 12, "font-style": "italic",
+        "font-weight": 600, fill: "#000", stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" }, "your prediction");
+      if (z.rot) n.setAttribute("transform", "rotate(29 " + nx + " " + ny + ")");
+      plot.appendChild(n);
+    });
     // tracks
     (opts.tracks || []).forEach(function (tr) {
       var d = tr.star.points.map(function (p) { return hx(p[2]).toFixed(1) + "," + hy(p[1]).toFixed(1); }).join(" ");
@@ -240,12 +251,14 @@
     // legend (HTML, below)
     var items = [];
     if (opts.you) items.push("◯ your main-sequence values");
+    if (opts.predict) items.push("▭ your prediction");
     (opts.models || []).forEach(function (m, i) { items.push((i === 0 ? "● " : "▲ ") + m.legend); });
     (opts.tracks || []).forEach(function (tr) { if (tr.legend) items.push(tr.legend); });
     if (items.length) container.appendChild(el("p", { class: "legend", text: items.join("     ") }));
   }
 
   // ---- Stage table ----
+  var ZONE_NAMES = ZONES.map(function (z) { return z.name; });
   function stageTable(s) {
     AGE_SIG = agePrecision(s);
     var wrap = el("div", { class: "stagewrap" });
@@ -274,7 +287,7 @@
     });
     t.appendChild(tb); wrap.appendChild(t);
     AGE_SIG = 3;
-    wrap.appendChild(el("p", { class: "cite", text: "Source " + SOURCE_LETTER + ": " + FULL_REF }));
+    wrap.appendChild(el("p", { class: "cite screenonly", text: "Source " + SOURCE_LETTER + ": " + FULL_REF }));
     return wrap;
   }
 
@@ -328,7 +341,7 @@
       });
       if (allDiffer) td.appendChild(el("div", { class: "msg", text: two ? DIFFER_MSG_TWO : DIFFER_MSG }));
     });
-    if (x.revealed) msgs.appendChild(el("p", { class: "cite", text: "Source " + SOURCE_LETTER + ": " + FULL_REF }));
+    if (x.revealed) msgs.appendChild(el("p", { class: "cite screenonly", text: "Source " + SOURCE_LETTER + ": " + FULL_REF }));
     // H-R
     $("showtrack").disabled = !x.revealed;
     $("showtrack").checked = x.revealed && x.track;
@@ -341,15 +354,20 @@
       tracks: x.revealed && x.track ? stars.map(function (s, i) {
         return { star: s, color: STY[i].color, dash: STY[i].dash,
           legend: two ? STY[i].glyph + " " + s.mass + " M☉ track" : "— model track, " + massText(s) }; }) : [],
+      predict: x.revealed && ZONE_NAMES.indexOf(x.zone) >= 0 ? x.zone : null,
     });
     // stages
-    $("zoneguess").disabled = !x.revealed || x.stages;
+    // zone prediction: a choice of the diagram's zone labels; stays changeable (the mark moves)
+    if (ZONE_NAMES.indexOf(x.zone) < 0) x.zone = "";   // older free-text answers cannot be placed on the diagram
+    $("zoneguess").disabled = !x.revealed;
     if ($("zoneguess").value !== x.zone) $("zoneguess").value = x.zone;
-    $("showstages").disabled = !x.revealed || x.stages || !x.zone.trim();
+    $("showstages").disabled = !x.revealed || x.stages || !x.zone;
+    $("showstages").hidden = x.stages;
     $("zonehint").hidden = x.revealed;
-    $("zone-step").hidden = x.stages;
-    $("yourzone").hidden = !x.stages;
-    $("yourzone").textContent = "Your prediction for the zone after the main sequence: " + x.zone;
+    $("yourzone").hidden = !x.zone;
+    $("yourzone").innerHTML = "";
+    $("yourzone").appendChild(document.createTextNode("Your prediction for the zone after the main sequence: "));
+    $("yourzone").appendChild(el("span", { class: "zonelabel", text: x.zone }));
     var box = $("stagetable"); box.innerHTML = "";
     if (x.stages) {
       if (two) {
@@ -421,10 +439,8 @@
     x.revealed = true; save(); render();
   });
   $("showtrack").addEventListener("change", function () { st().track = this.checked; save(); render(); });
-  $("zoneguess").addEventListener("input", function () {
-    var x = st(); x.zone = this.value; save(); $("showstages").disabled = !x.zone.trim();
-  });
-  $("showstages").addEventListener("click", function () { var x = st(); if (!x.zone.trim()) return; x.stages = true; save(); render(); });
+  $("zoneguess").addEventListener("change", function () { st().zone = this.value; save(); render(); });
+  $("showstages").addEventListener("click", function () { var x = st(); if (!x.zone) return; x.stages = true; save(); render(); });
   $("printbtn").addEventListener("click", function () { window.print(); });
   $("fullref").textContent = "Source " + SOURCE_LETTER + ": " + FULL_REF;
   document.querySelector(".srcname").textContent = "Source " + SOURCE_LETTER + " in your source packet.";

@@ -53,6 +53,8 @@ Notes on the mapping:
 - **"Differ":** values differ when they are outside a factor of 1.5 of each other (`DIFFER_FACTOR` in `mystar/app.js`).
 - **Significant figures:** 3. Ages use the fewest figures (3 to 6) that keep every stage boundary of that star distinct. Without this, close stage boundaries in high-mass stars would show the same rounded age at both ends. The main-sequence lifetime uses the same precision as the stage table.
 - **H-R diagram:** follows the orientation of stars.ipynb: log temperature, hotter on the left, comma tick labels. The y-axis is log luminosity (L☉) rather than absolute magnitude. The temperature axis runs from 400,000 K to 2,000 K, because the late stages of low-mass tracks reach about 350,000 K. Spectral-class labels are left off (rule 2). The four zones are approximate shaded regions.
+- **Zone prediction (stage table step):** a choice of the four zone labels on the diagram (Main sequence, Giants, Supergiants, White dwarfs). It is never checked. Once chosen, the zone gets a heavier dashed outline and the note "your prediction" on the H-R diagram, on screen and in print. The student can change it, including after the table appears, and the mark moves. Older free-text answers in localStorage are cleared because they cannot be placed on the diagram.
+- **Print:** page 1 has the name line, mass and main-sequence values. Page 2 has the H-R diagram (6.6 in wide), the stage table and one Source G citation. Section numbers in print run 1 to 5 because Compare two stars is not printed.
 - **0.8 M☉ only:** the teacher-approved note "Model age is longer than the age of the universe (13.8 billion years)."
 
 ## Tests
