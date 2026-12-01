@@ -227,7 +227,7 @@
     // tracks
     (opts.tracks || []).forEach(function (tr) {
       var d = tr.star.points.map(function (p) { return hx(p[2]).toFixed(1) + "," + hy(p[1]).toFixed(1); }).join(" ");
-      plot.appendChild(sv("polyline", { class: "track", points: d, fill: "none", stroke: tr.color || "#c0392b",
+      plot.appendChild(sv("polyline", { class: "track" + (tr.printOnly ? " printonly" : ""), points: d, fill: "none", stroke: tr.color || "#c0392b",
         "stroke-width": 2, "stroke-dasharray": tr.dash || "none", "stroke-linejoin": "round" }));
     });
     // points
@@ -253,8 +253,13 @@
     if (opts.you) items.push("◯ your main-sequence values");
     if (opts.predict) items.push("▭ your prediction");
     (opts.models || []).forEach(function (m, i) { items.push((i === 0 ? "● " : "▲ ") + m.legend); });
-    (opts.tracks || []).forEach(function (tr) { if (tr.legend) items.push(tr.legend); });
-    if (items.length) container.appendChild(el("p", { class: "legend", text: items.join("     ") }));
+    (opts.tracks || []).forEach(function (tr) { if (tr.legend && !tr.printOnly) items.push(tr.legend); });
+    if (items.length) {
+      var lg = el("p", { class: "legend", text: items.join("     ") });
+      var po = (opts.tracks || []).filter(function (tr) { return tr.printOnly && tr.legend; });
+      if (po.length) lg.appendChild(el("span", { class: "printonly", text: "     " + po.map(function (tr) { return tr.legend; }).join("     ") }));
+      container.appendChild(lg);
+    }
   }
 
   // ---- Stage table ----
@@ -351,8 +356,9 @@
       models: x.revealed ? stars.map(function (s) {
         return { L: s.ms.L, T: s.ms.T, legend: (two ? s.mass + " M☉ " : "") + "model main-sequence values" }; }) : [],
       you: x.revealed ? { L: parseNum(x.L), T: parseNum(x.T) } : null,
-      tracks: x.revealed && x.track ? stars.map(function (s, i) {
-        return { star: s, color: STY[i].color, dash: STY[i].dash,
+      // the track always prints once the stage table is shown, even when "Show full track" is off on screen
+      tracks: x.revealed && (x.track || x.stages) ? stars.map(function (s, i) {
+        return { star: s, color: STY[i].color, dash: STY[i].dash, printOnly: !x.track,
           legend: two ? STY[i].glyph + " " + s.mass + " M☉ track" : "— model track, " + massText(s) }; }) : [],
       predict: x.revealed && ZONE_NAMES.indexOf(x.zone) >= 0 ? x.zone : null,
     });
