@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life of a Star: hub</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* hub page only: built on My Star's style.css */
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .links .card { margin: 0; display: flex; flex-direction: column; }
+  .links .card p { margin: 4px 0 10px; flex: 1; }
+  a.go { display: inline-block; align-self: flex-start; text-decoration: none; padding: 7px 14px; border-radius: 5px; background: var(--accent); color: #fff; font-weight: 600; }
+  a.go:focus, a.go:hover { outline: 2px solid #f2b705; outline-offset: 2px; }
+  .missing { background: var(--warn-bg); color: var(--warn); border-radius: 5px; padding: 6px 9px; font-size: 14px; }
+  td.row { font-weight: 700; width: 3.5em; }
+  td.src { width: 38%; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Life of a Star</h1>
+  <p class="sub">Everything you look things up in for your poster, in one place. Your Poster Packet stays in class; this page works from home too.</p>
+</header>
+<main>
+<section class="links" aria-label="Tools and sources">
+  <div class="card">
+    <h2>Star Check</h2>
+    <p>Check rows 1 to 12 of your table. If it says <em>Not yet</em>, read the hint and try again: there is no limit on tries, and your teacher can see the rows you are stuck on. It never shows the answer.</p>
+    <a class="go" id="starcheck" href="https://script.google.com/macros/s/AKfycbxDxFA_oxMoa4Nu1WLOjm1thOK6InkGXRnJbNpw7WHSPm2YDmYLBTHBC1VuzejlbiKF/exec">Open Star Check</a>
+    <p class="missing" id="starcheck-missing" hidden>The Star Check link is not on this page yet. Use the link in Google Classroom.</p>
+  </div>
+  <div class="card">
+    <h2>My Star (Source G)</h2>
+    <p>Model values for your mass: main-sequence luminosity, temperature and lifetime (rows 2, 4 and 5), and the stage table with the ages for row 8.</p>
+    <a class="go" href="./">Open My Star</a>
+  </div>
+  <div class="card">
+    <h2>Source packet (Sources A to H)</h2>
+    <p>The formulas (A), spectral classes (B), energy layers (C), fusion (D), how stars end (E), and where to look for row 13 (last page).</p>
+    <a class="go" href="https://drive.google.com/file/d/1u1R5T9VI6EPjKIADPAxkY1UYwYv7Z7Rd/view">Open the source packet (PDF)</a>
+  </div>
+  <div class="card">
+    <h2>Numbers card</h2>
+    <p>How to type powers of ten (E notation), when to multiply and when to divide, and the calculator keys for rows 1 and 4.</p>
+    <a class="go" href="https://drive.google.com/file/d/1p1AVv5C-MgCZT4x-cWf4acXcguutP61_/view">Open the Numbers card (PDF)</a>
+  </div>
+  <div class="card">
+    <h2>Poster Packet</h2>
+    <p>A copy of your packet: the table for rows 1 to 13, the panel plans, the rubric, peer review and the Final Reflection. Your own packet stays in the class folder.</p>
+    <a class="go" href="https://drive.google.com/file/d/1nAlJTEtZOLbfUlcwyuwm-_L4fvare19m/view">Open the Poster Packet (PDF)</a>
+  </div>
+  <div class="card">
+    <h2>H-R grid for your poster</h2>
+    <p>The grid from panel A, with the main sequence, giant, supergiant and white dwarf zones outlined. Print it or copy it by hand onto your poster.</p>
+    <a class="go" href="hr_grid_zones.png">Open the H-R grid</a>
+  </div>
+</section>
+
+<section class="card" style="margin-top:12px">
+  <h2>Which source for which row</h2>
+  <table>
+    <thead><tr><th>Row</th><th>What to find</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td class="row">1</td><td>Main-sequence luminosity</td><td class="src">Source A formula (mass<sup>3.5</sup>) or My Star</td></tr>
+      <tr><td class="row">2</td><td>Main-sequence surface temperature</td><td class="src">My Star</td></tr>
+      <tr><td class="row">3</td><td>Spectral type</td><td class="src">Source B, using your row 2 temperature</td></tr>
+      <tr><td class="row">4</td><td>Main-sequence lifetime</td><td class="src">Source A formula (10 billion years ÷ mass<sup>2.5</sup>) or My Star</td></tr>
+      <tr><td class="row">5</td><td>Where your star sits on the H-R diagram</td><td class="src">Row 2 temperature and the My Star luminosity</td></tr>
+      <tr><td class="row">6</td><td>Layers that carry energy outward, from the center</td><td class="src">Source C</td></tr>
+      <tr><td class="row">7</td><td>What kind of star it becomes after the main sequence</td><td class="src">Source D (the 8 M<sub>☉</sub> rule)</td></tr>
+      <tr><td class="row">8</td><td>How long it spends in that phase</td><td class="src">My Star stage table: stage C end minus stage B start</td></tr>
+      <tr><td class="row">9</td><td>Heaviest fusion step (fuel into product)</td><td class="src">Source D</td></tr>
+      <tr><td class="row">10</td><td>Layers just before fusion stops</td><td class="src">Source D</td></tr>
+      <tr><td class="row">11</td><td>How your star ends</td><td class="src">Source E</td></tr>
+      <tr><td class="row">12</td><td>What is left behind</td><td class="src">Source E (20 to 40 M<sub>☉</sub>: write both sources’ answers and which you used)</td></tr>
+      <tr><td class="row">13</td><td>A real star near your mass</td><td class="src">A source outside the packet (not an AI chatbot); the last page of the source packet says where to look</td></tr>
+    </tbody>
+  </table>
+  <p class="howto small">A row counts when it has a value plus a calculation with the numbers shown, or a citation: the source letter, where in the source, and the value you read there.</p>
+</section>
+</main>
+<script>
+  // Show a note instead of a broken link until the teacher pastes the Star Check web app URL above.
+  (function () {
+    var a = document.getElementById('starcheck');
+    if (a && a.getAttribute('href').indexOf('PASTE_') === 0) { a.style.display = 'none'; document.getElementById('starcheck-missing').hidden = false; }
+  })();
+</script>
+</body>
+</html>
